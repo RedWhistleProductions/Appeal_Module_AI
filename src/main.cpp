@@ -338,3 +338,9 @@ extern "C" void Interpreter(Data_Source *Data)
         if(Module_Debug) std::cout << "\tError: " << Command << " not found in AI Dictionary" << std::endl;
     }
 }
+
+extern "C" void Shutdown()
+{
+    Entity_Brains.clear();
+    Plugins.clear();
+}
