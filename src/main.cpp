@@ -1,5 +1,7 @@
 #include "Plugin.h"
 #include "Data_Source.h"
+#include "Module_Data.h"
+#include "Named_List.h"
 
 #include <iostream>
 #include <map>
@@ -18,6 +20,7 @@ namespace
         void (*Decide)(std::string Entity) = nullptr;
         void (*Event)(std::string Entity, std::string Event_Name) = nullptr;
         void (*Set)(std::string Entity, std::string Key, std::string Value) = nullptr;
+        std::string (*Get)(std::string Entity, std::string Key) = nullptr;
     };
 
     struct Plugin_Slot
@@ -32,6 +35,18 @@ namespace
     };
 
     bool Module_Debug = false;
+    Named_List<Module_Data> *Globals = nullptr;
+    void Publish(const std::string &name, const std::string &value)
+    {
+        if (!Globals) return;
+        Module_Data data;
+        data.Module_Name = "AI";
+        data.Name = name;
+        data.Type = "string";
+        data.Value = value;
+        if(Globals->Find("AI." + name)) Globals->Current->Value = data;
+        else Globals->Add_Node("AI." + name, data);
+    }
     std::string Resources_Path = "./Resources";
     std::string Load_Mode = "Manual";
     std::map<std::string, Plugin_Slot> Plugins;
@@ -78,6 +93,7 @@ namespace
         Assign(Slot, "Decide", Slot.Functions.Decide);
         Assign(Slot, "Event", Slot.Functions.Event);
         Assign(Slot, "Set", Slot.Functions.Set);
+        Slot.Loaded_Plugin->Assign("Get", Slot.Functions.Get, false);
 
         if(Slot.Functions.Debug != nullptr) Slot.Functions.Debug(Module_Debug);
         if(Slot.Functions.Set_Paths != nullptr) Slot.Functions.Set_Paths(Resources_Path);
@@ -131,6 +147,12 @@ extern "C" void Init(std::string File)
     Slot.File = File;
     Slot.Should_Load = true;
     Load_Slot(Slot);
+}
+
+extern "C" void Init_Globals(std::string File, Named_List<Module_Data> *Shared_Globals)
+{
+    Globals = Shared_Globals;
+    Init(File);
 }
 
 extern "C" void Interpreter(Data_Source *Data)
@@ -324,6 +346,15 @@ extern "C" void Interpreter(Data_Source *Data)
         Plugin_Slot *Slot = Entity_Slot(Entity);
         if(Slot != nullptr && Slot->Functions.Event != nullptr) Slot->Functions.Event(Entity, Event_Name);
     }
+    else if(Command == "Get")
+    {
+        std::string Entity, Key;
+        *Data >> Entity;
+        *Data >> Key;
+        Plugin_Slot *Slot = Entity_Slot(Entity);
+        Publish(Entity + "." + Key, Slot != nullptr && Slot->Functions.Get != nullptr
+            ? Slot->Functions.Get(Entity, Key) : std::string{});
+    }
     else if(Command == "Set")
     {
         std::string Entity, Key, Value;
@@ -341,6 +372,7 @@ extern "C" void Interpreter(Data_Source *Data)
 
 extern "C" void Shutdown()
 {
+    Globals = nullptr;
     Entity_Brains.clear();
     Plugins.clear();
 }

@@ -23,13 +23,13 @@
         Plugin &operator=(const Plugin&) = delete;
         void Load(std::string File);
         void Unload();
-        template<typename T>void Assign(std::string Key, T &func);
+        template<typename T>void Assign(std::string Key, T &func, bool Required = true);
 
         ~Plugin();
     };
 
     template<typename T>
-    void Plugin::Assign(std::string Key, T &func)
+    void Plugin::Assign(std::string Key, T &func, bool Required)
     {
         func = nullptr;
         if(!handle) return;
@@ -37,7 +37,7 @@
         void *Value = dlsym(handle, Key.c_str());
         if ((error = dlerror()) != NULL)
         {
-            std::cout << "Error: " << Key << " not found" << std::endl;
+            if(Required) std::cout << "Error: " << Key << " not found" << std::endl;
         }
         else
         {
@@ -67,13 +67,14 @@ class Plugin
     void Load(std::string File);
     void Unload();
     template<typename T>
-    void Assign(std::string Key, T &func);
+    void Assign(std::string Key, T &func, bool Required = true);
     ~Plugin();
 };
 
 template<typename T>
-void Plugin::Assign(std::string Key, T &func)
+void Plugin::Assign(std::string Key, T &func, bool Required)
 {
+    (void)Required;
     if(handle != 0){
 	func = (T)GetProcAddress(handle, Key.c_str());
 }

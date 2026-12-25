@@ -21,7 +21,7 @@ $(TARGET): $(OBJS)
 
 $(OBJDIR)/%.o: ./src/%.cpp $(wildcard src/*.h)
 	@mkdir -p $(OBJDIR)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -I../../Source -c $< -o $@
 
 clean:
 	rm -f $(OBJS) $(TARGET)
